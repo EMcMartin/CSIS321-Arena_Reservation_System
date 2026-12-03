@@ -273,6 +273,10 @@ async function deleteEvent()
         body: JSON.stringify(clicked)
     });
     const data = await response.json();
+
+    console.log(clicked);
+
+    console.log(data);
     
     closeModal();
 }

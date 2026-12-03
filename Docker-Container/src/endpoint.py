@@ -11,7 +11,6 @@ from sqlalchemy.dialects.postgresql import INT4MULTIRANGE, insert
 from psycopg.types.multirange import Multirange
 from psycopg.types.range import Range
 from sqlalchemy import text, update
-from datautil.relative_time import relative_time
 
 
 
@@ -206,7 +205,7 @@ def delete_event():
 	if not data:
 		return jsonify({"error": "Invalid input"}), 400
 
-	event_id = data.get("event_id")
+	event_id = data.get("id")
 	if not event_id:
 		return jsonify({"error": "'event_id' is required."}), 400
 
@@ -215,11 +214,18 @@ def delete_event():
 		return jsonify({"error": "Event not found."}), 404
 
 	try:
-		day = calendar.query.get(event.day)
-		if day and day.available_times is not None:
-			booking_range = Multirange([Range(event.time_start, event.time_end, bounds="[)")])
-			day.available_times = day.available_times + booking_range
-			db.session.add(day)
+		booking_range = Multirange([Range(event.time_start, event.time_end, bounds="[)")])
+
+		stmt = (
+    		update(calendar)
+    		.where(
+        		calendar.id == data.get("day"),
+    		)
+    		.values(available_times=calendar.available_times + booking_range)
+    		.returning(calendar.available_times)
+		)
+
+		updated_times = db.session.execute(stmt).scalar_one_or_none()
 
 		db.session.delete(event)
 		db.session.commit()
