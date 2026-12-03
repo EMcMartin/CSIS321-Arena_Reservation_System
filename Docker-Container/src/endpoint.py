@@ -5,9 +5,9 @@ import os
 
 from flask import Flask, render_template, request, redirect, jsonify
 from flask_sqlalchemy import SQLAlchemy
-from datetime import datetime
+from datetime import datetime, date, timedelta
 from dotenv import load_dotenv
-from sqlalchemy.dialects.postgresql import INT4MULTIRANGE
+from sqlalchemy.dialects.postgresql import INT4MULTIRANGE, insert
 from psycopg.types.multirange import Multirange
 from psycopg.types.range import Range
 from sqlalchemy import text, update
@@ -83,7 +83,7 @@ class calendar(db.Model):
 			],
 		}
 
-
+# defines a function to parse time input in minutes or HH:MM format
 def parse_minutes(value) -> int:
     if isinstance(value, int) and not isinstance(value, bool):
         return value
@@ -199,6 +199,42 @@ def send_data():
 
 
 
+@app.route("/event", methods=["DELETE"])
+def delete_event():
+	data = request.get_json()
+	if not data:
+		return jsonify({"error": "Invalid input"}), 400
+
+	event_id = data.get("id")
+	if not event_id:
+		return jsonify({"error": "'event_id' is required."}), 400
+
+	event = Event.query.get(event_id)
+	if not event:
+		return jsonify({"error": "Event not found."}), 404
+
+	try:
+		booking_range = Multirange([Range(event.time_start, event.time_end, bounds="[)")])
+
+		stmt = (
+    		update(calendar)
+    		.where(
+        		calendar.id == data.get("day"),
+    		)
+    		.values(available_times=calendar.available_times + booking_range)
+    		.returning(calendar.available_times)
+		)
+
+		updated_times = db.session.execute(stmt).scalar_one_or_none()
+
+		db.session.delete(event)
+		db.session.commit()
+		return jsonify({"message": "Event deleted successfully"}), 200
+
+	except Exception as e:
+		db.session.rollback()
+		logging.error(f"Error deleting event: {e}")
+		return jsonify({"error": "An error occurred while deleting the event"}), 500
 
 # checks the health of the application and database connection
 @app.route("/health", methods=["GET"])
