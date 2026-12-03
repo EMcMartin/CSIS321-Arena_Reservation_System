@@ -21,25 +21,12 @@ const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
  * Function to open the modal for the date that was clicked on
  * @param {*} date The date that was slected
  */
-function openModal(date)
+function openDay(date)
 {
-    // TODO: This needs to be update to support the type of inteface that we actually want for the booking
-    clicked = date;
-
-    const eventForDay = events.find(e => e.date == clicked);
-
-    if (eventForDay)
-    {
-        document.getElementById('eventText').innerText = eventForDay.title;
-        deleteEventModal.style.display = 'block';
-    }
-    else
-    {
-        newEventModal.style.display = 'block';
-    }
-
+    newEventModal.style.display = 'block';
     backDrop.style.display = 'block';
 }
+
 
 /**
  * This is the main function of the webage to make it reload and refesh the page with the new and updated information
@@ -112,6 +99,13 @@ async function load()
                     eventDiv.classList.add('event');
                     eventDiv.innerText = event.title;
                     daySquare.appendChild(eventDiv);
+                    eventDiv.addEventListener('click', (click) => {
+                        click.stopPropagation();
+                        clicked = event;
+
+                        deleteEventModal.style.display = 'block';
+                        backDrop.style.display = 'block';
+                    });
                 }
             }
 
@@ -120,7 +114,7 @@ async function load()
                 daySquare.id = 'currentDay';
             }
 
-            daySquare.addEventListener('click', () => openModal(dayString));
+            daySquare.addEventListener('click', () => openDay(dayString));
         }
         else
         {
@@ -271,11 +265,15 @@ async function saveEvent()
 /**
  * Function to delete an event from the calendar
  */
-function deleteEvent()
+async function deleteEvent()
 {
-    // TODO: This method might not be needed at all, might update or delete it later 
-    events = events.filter(e => e.date !== clicked);
-    localStorage.setItem('events', JSON.stringify(events));
+    const response = await fetch(`${apiUrl}/event`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(clicked)
+    });
+    const data = await response.json();
+    
     closeModal();
 }
 
