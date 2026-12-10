@@ -23,6 +23,7 @@ const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
  */
 function openDay(date)
 {
+    clicked = date;
     newEventModal.style.display = 'block';
     backDrop.style.display = 'block';
 }
@@ -244,6 +245,10 @@ async function saveEvent()
                 body: JSON.stringify(eventData)
             });
             const data = await response.json();
+
+            console.log(response);
+            console.log(data);
+            console.log(eventData);
 
             if(response.ok)
             {
